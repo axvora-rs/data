@@ -30,6 +30,14 @@ fn mysql_url() -> String {
 }
 
 #[cfg(feature = "mysql")]
+fn mysql_test_tls_mode() -> DatabaseTlsMode {
+    match std::env::var("AXVORA_TEST_MYSQL_TLS").as_deref() {
+        Ok("required") => DatabaseTlsMode::Require,
+        _ => DatabaseTlsMode::Disabled,
+    }
+}
+
+#[cfg(feature = "mysql")]
 fn mariadb_url() -> String {
     std::env::var("AXVORA_TEST_MARIADB_URL").unwrap_or_else(|_| {
         "mariadb://axvora_test:axvora_test_password@127.0.0.1:3307/axvora_test".to_owned()
@@ -239,7 +247,7 @@ async fn mysql_native_transaction_rolls_back() -> Result<(), Box<dyn std::error:
 
     let url = mysql_url();
     let mut config = DatabaseConfig::new(DatabaseId::new("mysql-test-rollback")?, url)?;
-    config.tls_mode = DatabaseTlsMode::Disabled;
+    config.tls_mode = mysql_test_tls_mode();
     let mut registry = ProviderRegistry::new();
     registry.register(MySqlProvider)?;
     let engine = registry.connect(&config).await?;
@@ -277,7 +285,7 @@ async fn mysql_native_transaction_commits() -> Result<(), Box<dyn std::error::Er
 
     let url = mysql_url();
     let mut config = DatabaseConfig::new(DatabaseId::new("mysql-test-commit")?, url)?;
-    config.tls_mode = DatabaseTlsMode::Disabled;
+    config.tls_mode = mysql_test_tls_mode();
     let mut registry = ProviderRegistry::new();
     registry.register(MySqlProvider)?;
     let engine = registry.connect(&config).await?;
@@ -317,7 +325,7 @@ async fn mysql_connection_recovery() -> Result<(), Box<dyn std::error::Error>> {
 
     let url = mysql_url();
     let mut config = DatabaseConfig::new(DatabaseId::new("mysql-test-recovery")?, url)?;
-    config.tls_mode = DatabaseTlsMode::Disabled;
+    config.tls_mode = mysql_test_tls_mode();
     let mut registry = ProviderRegistry::new();
     registry.register(MySqlProvider)?;
     let engine = registry.connect(&config).await?;
@@ -370,7 +378,7 @@ async fn mysql_migrations_apply_and_rollback() -> Result<(), Box<dyn std::error:
 
     let url = mysql_url();
     let mut config = DatabaseConfig::new(DatabaseId::new("mysql-test-mig")?, url)?;
-    config.tls_mode = DatabaseTlsMode::Disabled;
+    config.tls_mode = mysql_test_tls_mode();
     let mut registry = ProviderRegistry::new();
     registry.register(MySqlProvider)?;
     let engine = registry.connect(&config).await?;
