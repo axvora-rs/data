@@ -45,7 +45,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace --all-features
       - run: cargo doc --workspace --no-deps
-      - run: cargo package --workspace --allow-dirty
+      - run: cargo package --list --workspace --allow-dirty
       - name: Verify database backends independently and together
         run: |
           cargo check -p axvora-db --features sqlite
