@@ -1,0 +1,11 @@
+# Transactions
+
+`DatabaseEngine::begin_transaction` and `DatabaseHandle::begin_transaction` expose a provider-neutral lifecycle: begin, commit, and rollback. A transaction owns one physical connection until completion and exposes that bound native connection through a downcast escape hatch, so existing typed repositories can use provider-native query APIs without silently reacquiring from the pool. Handle-created transactions retain their pool identity and forward savepoint operations to the provider transaction. SQLite commit, rollback, savepoints, and persistence across pool reopen are covered with temporary database files; PostgreSQL and MySQL/MariaDB compile with the same contract but are not server-verified.
+
+The contract provides requested isolation levels and savepoint create, release, and rollback operations where the provider supports them. SQLite file-backed tests cover savepoint behavior and reject unsupported read-uncommitted isolation. PostgreSQL and MySQL/MariaDB implement provider-specific isolation setup, but their live-server behavior is not verified. The contract does not provide portable SQL execution, typed row decoding, or ORM session behavior. Keep ORM sessions optional and avoid a second Unit of Work when an ORM already owns change tracking.
+
+Commit consumes the transaction. If commit returns an error, the API reports `CommitOutcomeUnknown`; callers must not blindly retry non-idempotent work. Rollback consumes the transaction and reports provider failure without exposing driver text or connection credentials. Dropping an unfinished SQLx transaction delegates cleanup to SQLx; use explicit rollback when the application knows it is aborting.
+
+Any extension must keep the same physical connection for the full lifetime, preserve cancellation limitations, and expose savepoint/isolation support only when the provider guarantees it. Transaction-scoped repositories must borrow or own the transaction, not reacquire from the pool for each operation.
+
+Transactional outbox writes belong in the same local transaction as the business mutation. Cross-database work is not an implicit distributed transaction; use durable events/Sagas and state their delivery guarantees.

@@ -1,0 +1,30 @@
+[package]
+name = "axvora-db"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+rust-version.workspace = true
+documentation = "https://docs.rs/axvora-db"
+repository = "https://github.com/axvora-rs/data"
+description = "Optional database contracts and provider integrations for AXVORA."
+
+[dependencies]
+async-trait.workspace = true
+serde.workspace = true
+sqlx = { workspace = true, optional = true, features = ["runtime-tokio"] }
+thiserror.workspace = true
+
+[features]
+default = []
+sqlite = ["dep:sqlx", "sqlx/sqlite"]
+postgres = ["dep:sqlx", "sqlx/postgres", "sqlx/tls-rustls-ring-native-roots"]
+mysql = ["dep:sqlx", "sqlx/mysql", "sqlx/tls-rustls-ring-native-roots"]
+migrations = ["dep:sqlx", "sqlx/migrate"]
+
+[dev-dependencies]
+tokio.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true
