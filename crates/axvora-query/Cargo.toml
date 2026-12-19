@@ -1,0 +1,21 @@
+[package]
+name = "axvora-query"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+rust-version.workspace = true
+documentation = "https://docs.rs/axvora-query"
+repository = "https://github.com/axvora-rs/data"
+description = "Typed, injection-resistant filtering, sorting, and pagination for AXVORA."
+
+[dependencies]
+axvora-tenancy = { workspace = true, default-features = false }
+jiff.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true
