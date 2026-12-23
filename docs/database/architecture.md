@@ -35,4 +35,4 @@ Portable SQL execution and row decoding, transaction-scoped repository/session i
 - Never claim portability by rewriting SQL text or weakening a database's semantics.
 - Use real integration tests before listing a server provider as verified.
 
-See [ADR 0002](../adr/0002-database-provider-foundation.md) for the initial decision and evidence.
+See [ADR 0002 (unreleased, framework repository)](https://github.com/axvora-rs/axvora/blob/master/docs/adr/0002-database-provider-foundation.md) for the initial decision and evidence.
