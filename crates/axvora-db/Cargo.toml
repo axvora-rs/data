@@ -23,6 +23,10 @@ mysql = ["dep:sqlx", "sqlx/mysql", "sqlx/mysql-rsa", "sqlx/tls-rustls-ring-nativ
 migrations = ["dep:sqlx", "sqlx/migrate"]
 
 [dev-dependencies]
+axvora-query = { path = "../axvora-query", version = "0.0.1" }
+axvora-tenancy.workspace = true
+serde_json.workspace = true
+tempfile = "3"
 tokio.workspace = true
 toml.workspace = true
 

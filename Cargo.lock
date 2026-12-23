@@ -39,8 +39,12 @@ name = "axvora-db"
 version = "0.0.1"
 dependencies = [
  "async-trait",
+ "axvora-query",
+ "axvora-tenancy",
  "serde",
+ "serde_json",
  "sqlx",
+ "tempfile",
  "thiserror",
  "tokio",
  "toml",
@@ -61,7 +65,6 @@ dependencies = [
 [[package]]
 name = "axvora-tenancy"
 version = "0.0.1"
-source = "git+https://github.com/axvora-rs/identity?rev=51179a2ada2c8ed1b9ddc0b44e79778978840d29#51179a2ada2c8ed1b9ddc0b44e79778978840d29"
 dependencies = [
  "serde",
  "serde_json",
@@ -353,6 +356,12 @@ dependencies = [
  "parking",
  "pin-project-lite",
 ]
+
+[[package]]
+name = "fastrand"
+version = "2.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "find-msvc-tools"
@@ -765,6 +774,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "linux-raw-sys"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
+
+[[package]]
 name = "litemap"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1034,6 +1049,19 @@ dependencies = [
  "signature",
  "spki",
  "zeroize",
+]
+
+[[package]]
+name = "rustix"
+version = "1.1.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
+dependencies = [
+ "bitflags",
+ "errno",
+ "libc",
+ "linux-raw-sys",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1508,6 +1536,19 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "tempfile"
+version = "3.27.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
+dependencies = [
+ "fastrand",
+ "getrandom 0.4.3",
+ "once_cell",
+ "rustix",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2010,3 +2051,195 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[patch.unused]]
+name = "axvora-ai"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-audit"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-calendar"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-documents"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-flags"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-i18n"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-notifications"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-transfer"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-workflow"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-auth"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-authz"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-core"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-ai"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-api"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-audit"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-auth"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-authz"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-calendar"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-communication"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-core"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-crypto"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-documents"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-flags"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-host"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-i18n"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-integration"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-jobs"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-messaging"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-notifications"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-observability"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-resilience"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-service-catalog"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-storage"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-transfer"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-workflow"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-crypto"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-api"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-communication"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-host"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-observability"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-resilience"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-service-catalog"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-jobs"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-messaging"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-integration"
+version = "0.0.1"
+
+[[patch.unused]]
+name = "axvora-storage"
+version = "0.0.1"
