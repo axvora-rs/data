@@ -7,7 +7,13 @@
 
 mod compile;
 mod model;
+mod portability;
+mod residency;
+mod tenant;
 #[cfg(test)]
 mod tests;
 
 pub use model::*;
+pub use portability::*;
+pub use residency::*;
+pub use tenant::*;
