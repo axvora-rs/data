@@ -1,6 +1,6 @@
 [package]
 name = "axvora-db"
-version = "0.0.1"
+version = "0.0.2"
 edition.workspace = true
 license.workspace = true
 readme.workspace = true
@@ -23,7 +23,7 @@ mysql = ["dep:sqlx", "sqlx/mysql", "sqlx/mysql-rsa", "sqlx/tls-rustls-ring-nativ
 migrations = ["dep:sqlx", "sqlx/migrate"]
 
 [dev-dependencies]
-axvora-query = { path = "../axvora-query", version = "0.0.1" }
+axvora-query = { path = "../axvora-query", version = "0.0.2" }
 axvora-tenancy.workspace = true
 serde_json.workspace = true
 tempfile = "3"
