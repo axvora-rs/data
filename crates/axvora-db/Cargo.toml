@@ -25,7 +25,6 @@ migrations = ["dep:sqlx", "sqlx/migrate"]
 [dev-dependencies]
 axvora-query = { path = "../axvora-query", version = "0.2.1" }
 axvora-tenancy.workspace = true
-serde_json.workspace = true
 tempfile = "3"
 tokio.workspace = true
 toml.workspace = true
