@@ -17,7 +17,7 @@
 
 Database contracts, SQLx provider adapters, and typed query contracts. The workspace contains `axvora-db` and `axvora-query`; provider features remain opt-in.
 
-## Install (pin 0.2.1 explicitly)
+## Install
 
 ```toml
 [dependencies]
@@ -26,15 +26,6 @@ axvora-query = "0.2.1"    # typed, injection-resistant filtering/sorting/paginat
 ```
 
 Requires Rust 1.94 or newer. Pre-1.0: APIs may change between minor releases.
-The authoritative ecosystem line is `0.2.1`; pin it explicitly — a bare
-`cargo add` resolves the historical `0.2.0` artifact, a premature release kept
-only for transparency. Until `0.2.1` is published (publication requires
-separate authorization), pin the Git revision. This checkout's history carries
-the local `v0.0.1` tag; see [CHANGELOG.md](CHANGELOG.md) and the
-[version policy](https://github.com/axvora-rs/axvora/blob/master/docs/version-policy.md)
-(branch `master`, unreleased).
-
-`axvora-query` depends on the published `axvora-tenancy` crate through a semver requirement. In the local ecosystem checkout, the coordinator supplies a temporary Cargo `patch.crates-io` override to the sibling identity source; no local path is stored in this repository or package metadata. A fresh standalone clone resolves the public version from crates.io.
 
 ## Verification
 
