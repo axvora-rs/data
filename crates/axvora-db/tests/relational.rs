@@ -169,6 +169,173 @@ async fn postgres_connection_recovery() -> Result<(), Box<dyn std::error::Error>
     Ok(())
 }
 
+/// Session isolation across successive borrowers of the same physical connection
+/// via `PostgresProvider::connect` → SQLx `after_release` → `DISCARD ALL`.
+///
+/// Forces `max_connections = 1` so acquire/release reuses one backend. Covers:
+/// session GUCs, temp objects, prepared-statement reuse after `DISCARD ALL`,
+/// and transaction-local `set_config(..., true)` cleanup on rollback.
+#[cfg(feature = "postgres")]
+#[tokio::test]
+#[ignore = "requires real PostgreSQL server"]
+async fn postgres_pool_session_isolation_across_borrowers() -> Result<(), Box<dyn std::error::Error>>
+{
+    use axvora_db::{
+        DatabaseTransaction, ProviderRegistry,
+        postgres::{PostgresDatabase, PostgresProvider},
+    };
+    use sqlx::Connection;
+
+    let url = postgres_url();
+    let mut config = DatabaseConfig::new(DatabaseId::new("pg-test-pool-isol")?, url)?;
+    config.tls_mode = DatabaseTlsMode::Disabled;
+    config.max_connections = 1;
+    let mut registry = ProviderRegistry::new();
+    registry.register(PostgresProvider)?;
+    let engine = registry.connect(&config).await?;
+    let pool = engine
+        .native_handle()
+        .downcast_ref::<PostgresDatabase>()
+        .ok_or("unexpected PostgreSQL provider engine")?
+        .pool()
+        .clone();
+
+    // 1) Session GUC must not leak across checkouts.
+    {
+        let mut conn = pool.acquire().await?;
+        sqlx::query("SELECT set_config('application_name', $1, false)")
+            .bind("axvora-db-pool-isol")
+            .execute(&mut *conn)
+            .await
+            .map_err(|e| format!("step1 set_config: {e}"))?;
+        let name: String = sqlx::query_scalar("SELECT current_setting('application_name')")
+            .fetch_one(&mut *conn)
+            .await
+            .map_err(|e| format!("step1 read name: {e}"))?;
+        assert_eq!(name, "axvora-db-pool-isol");
+    }
+    {
+        let mut conn = pool.acquire().await?;
+        let name: String = sqlx::query_scalar("SELECT current_setting('application_name')")
+            .fetch_one(&mut *conn)
+            .await
+            .map_err(|e| format!("step1b after release: {e}"))?;
+        assert_ne!(
+            name, "axvora-db-pool-isol",
+            "application_name leaked across pool checkouts after release: {name}"
+        );
+    }
+
+    // 2) Temp tables must not survive release (DISCARD ALL → DISCARD TEMP).
+    {
+        let mut conn = pool.acquire().await?;
+        sqlx::query("CREATE TEMP TABLE axvora_pool_isol_temp (id INT PRIMARY KEY)")
+            .execute(&mut *conn)
+            .await
+            .map_err(|e| format!("step2 create temp: {e}"))?;
+        sqlx::query("INSERT INTO axvora_pool_isol_temp (id) VALUES (1)")
+            .execute(&mut *conn)
+            .await
+            .map_err(|e| format!("step2 insert temp: {e}"))?;
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*)::BIGINT FROM axvora_pool_isol_temp")
+            .fetch_one(&mut *conn)
+            .await
+            .map_err(|e| format!("step2 count temp: {e}"))?;
+        assert_eq!(count, 1);
+    }
+    {
+        let mut conn = pool.acquire().await?;
+        let exists: bool =
+            sqlx::query_scalar("SELECT to_regclass('pg_temp.axvora_pool_isol_temp') IS NOT NULL")
+                .fetch_one(&mut *conn)
+                .await
+                .map_err(|e| format!("step2b temp exists: {e}"))?;
+        assert!(
+            !exists,
+            "temp table survived pool release (session isolation broken)"
+        );
+    }
+
+    // 3) Prepared / statement-cache path must still work after DISCARD ALL
+    //    (provider clears SQLx client cache on release; in-txn re-prepare is unsafe).
+    {
+        let mut conn = pool.acquire().await?;
+        let a: i32 = sqlx::query_scalar("SELECT $1::INT")
+            .bind(7_i32)
+            .fetch_one(&mut *conn)
+            .await
+            .map_err(|e| format!("step3 first prepare: {e}"))?;
+        assert_eq!(a, 7);
+        let b: i32 = sqlx::query_scalar("SELECT $1::INT")
+            .bind(11_i32)
+            .fetch_one(&mut *conn)
+            .await
+            .map_err(|e| format!("step3 second bind: {e}"))?;
+        assert_eq!(b, 11);
+    }
+    {
+        let mut conn = pool.acquire().await?;
+        let c: i32 = sqlx::query_scalar("SELECT $1::INT")
+            .bind(13_i32)
+            .fetch_one(&mut *conn)
+            .await
+            .map_err(|e| format!("step3b after discard: {e}"))?;
+        assert_eq!(c, 13);
+    }
+
+    // 4) Transaction-local GUC (is_local=true) ends with the transaction; no
+    //    cross-borrower leak even before relying on DISCARD ALL. Also proves a
+    //    previously prepared SQL (`current_setting`) still works inside a txn
+    //    after a prior borrower's DISCARD ALL (requires client cache clear).
+    {
+        let mut conn = pool.acquire().await?;
+        let mut tx = conn
+            .begin()
+            .await
+            .map_err(|e| format!("step4 begin: {e}"))?;
+        sqlx::query("SELECT set_config('application_name', $1, true)")
+            .bind("axvora-tx-local")
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| format!("step4 set local: {e}"))?;
+        let inside: String = sqlx::query_scalar("SELECT current_setting('application_name')")
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|e| format!("step4 read inside tx: {e}"))?;
+        assert_eq!(inside, "axvora-tx-local");
+        tx.rollback()
+            .await
+            .map_err(|e| format!("step4 rollback: {e}"))?;
+        let after_rollback: String =
+            sqlx::query_scalar("SELECT current_setting('application_name')")
+                .fetch_one(&mut *conn)
+                .await
+                .map_err(|e| format!("step4 after rollback: {e}"))?;
+        assert_ne!(
+            after_rollback, "axvora-tx-local",
+            "transaction-local application_name survived rollback"
+        );
+    }
+
+    // 5) Engine-level begin/rollback must not poison the pooled connection.
+    {
+        let tx = engine
+            .begin_transaction()
+            .await
+            .map_err(|e| format!("step5 begin: {e}"))?;
+        DatabaseTransaction::rollback(tx)
+            .await
+            .map_err(|e| format!("step5 rollback: {e}"))?;
+    }
+
+    engine
+        .health_check()
+        .await
+        .map_err(|e| format!("step5 health: {e}"))?;
+    engine.shutdown().await;
+    Ok(())
+}
+
 #[cfg(all(feature = "postgres", feature = "migrations"))]
 #[tokio::test]
 #[ignore = "requires real PostgreSQL server"]

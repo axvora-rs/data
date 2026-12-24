@@ -9,7 +9,7 @@ use async_trait::async_trait;
 #[cfg(feature = "migrations")]
 use sqlx::migrate::Migrate as _;
 use sqlx::{
-    PgPool,
+    Connection, PgPool,
     postgres::{PgConnectOptions, PgPoolOptions, PgSslMode},
 };
 
@@ -50,9 +50,34 @@ impl DatabaseProvider for PostgresProvider {
                 DatabaseTlsMode::Require => PgSslMode::Require,
                 DatabaseTlsMode::VerifyCertificate => PgSslMode::VerifyCa,
             });
+        // Reset session state when a connection returns to the pool so GUCs /
+        // prepared statements / temp objects cannot leak to the next borrower.
+        // `DISCARD ALL` is the PostgreSQL pool-isolation primitive; it runs
+        // only after the connection is released (never inside an open txn).
+        // Clear SQLx's client statement cache afterward: `DISCARD ALL` drops
+        // server-side prepared statements, and SQLx will not re-prepare on
+        // SQLSTATE 26000 while a transaction is open.
         let pool = PgPoolOptions::new()
             .max_connections(config.max_connections)
             .acquire_timeout(config.acquire_timeout())
+            .after_release(|conn, _meta| {
+                Box::pin(async move {
+                    match sqlx::query("DISCARD ALL")
+                        .persistent(false)
+                        .execute(&mut *conn)
+                        .await
+                    {
+                        Ok(_) => match conn.clear_cached_statements().await {
+                            Ok(()) => Ok(true),
+                            // Close rather than reuse a connection whose cache
+                            // could not be reconciled with the backend.
+                            Err(_) => Ok(false),
+                        },
+                        // Close a broken connection rather than reusing it.
+                        Err(_) => Ok(false),
+                    }
+                })
+            })
             .connect_with(options)
             .await
             .map_err(|source| DatabaseError::Provider {
