@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-26
+
+Engineering quality & release checkpoint. Patch-line candidate on top of published `0.2.2`.
+
+### Added
+
+- Typed transaction error classification (`Deadlock`, `SerializationFailure`,
+  `LockWaitTimeout`, `CancellationRequested`, `PoolStateInconsistency`) with
+  original driver causes preserved as `#[source]` and bounded retry signals
+  via `DatabaseError::is_retryable`. Commit failures stay
+  `CommitOutcomeUnknown` unless the driver proves non-application.
+
+### Known limitations
+
+- `cargo semver-checks` vs published `0.2.2` flags the new enum variants
+  (`enum_variant_added`). Recorded in the Session 7 ledger; publication
+  requires a maintainer SemVer decision.
+
 ## [0.2.2] - 2026-12-24
 
 Foundation Consolidation & Developer Adoption. Packages remain `axvora-db`, `axvora-query`.
