@@ -171,15 +171,9 @@ impl DatabaseEngine for MySqlDatabase {
     }
 
     async fn begin_transaction(&self) -> Result<Box<dyn DatabaseTransaction>, DatabaseError> {
-        let transaction = self
-            .pool
-            .begin()
-            .await
-            .map_err(|source| DatabaseError::Provider {
-                driver: self.provider_id(),
-                operation: "begin transaction",
-                source: Box::new(source),
-            })?;
+        let transaction = self.pool.begin().await.map_err(|source| {
+            DatabaseError::classify_provider_error(self.provider_id(), "begin transaction", source)
+        })?;
         Ok(Box::new(crate::transaction::SqlxTransaction::new(
             transaction,
             self.provider_id(),
@@ -218,20 +212,24 @@ impl DatabaseEngine for MySqlDatabase {
         sqlx::query(statement)
             .execute(&mut *connection)
             .await
-            .map_err(|source| DatabaseError::Provider {
-                driver: self.provider_id(),
-                operation: "set transaction isolation",
-                source: Box::new(source),
+            .map_err(|source| {
+                DatabaseError::classify_provider_error(
+                    self.provider_id(),
+                    "set transaction isolation",
+                    source,
+                )
             })?;
         let transaction = sqlx::Transaction::begin(
             sqlx::pool::MaybePoolConnection::PoolConnection(connection),
             None,
         )
         .await
-        .map_err(|source| DatabaseError::Provider {
-            driver: self.provider_id(),
-            operation: "begin transaction with isolation",
-            source: Box::new(source),
+        .map_err(|source| {
+            DatabaseError::classify_provider_error(
+                self.provider_id(),
+                "begin transaction with isolation",
+                source,
+            )
         })?;
         Ok(Box::new(crate::transaction::SqlxTransaction::new(
             transaction,

@@ -323,3 +323,54 @@ async fn schema_inspection_and_diff_report_real_sqlite_structure()
     engine.shutdown().await;
     Ok(())
 }
+
+#[tokio::test]
+async fn sqlite_busy_on_write_is_lock_wait_and_retryable_before_commit()
+-> Result<(), Box<dyn std::error::Error>> {
+    use axvora_db::DatabaseError;
+
+    let file = TemporaryDatabase::new()?;
+    let mut config = DatabaseConfig::new(DatabaseId::new("busy-probe")?, file.url())?;
+    config.max_connections = 2;
+    let mut registry = ProviderRegistry::new();
+    registry.register(SqliteProvider)?;
+    let engine = registry.connect(&config).await?;
+    let database = engine
+        .native_handle()
+        .downcast_ref::<SqliteDatabase>()
+        .ok_or("unexpected SQLite native handle")?;
+    let pool = database.pool();
+    sqlx::query("CREATE TABLE busy_probe (value INTEGER NOT NULL)")
+        .execute(pool)
+        .await?;
+
+    // Hold an exclusive write lock on a dedicated connection, then try a
+    // write from the pool with no busy timeout: SQLite must report busy
+    // (primary code 5) or locked (6), classified as LockWaitTimeout.
+    let mut holder = pool.acquire().await?;
+    sqlx::query("BEGIN EXCLUSIVE").execute(&mut *holder).await?;
+    let mut writer = pool.acquire().await?;
+    sqlx::query("PRAGMA busy_timeout = 0")
+        .execute(&mut *writer)
+        .await?;
+    let write_result = sqlx::query("INSERT INTO busy_probe (value) VALUES (1)")
+        .execute(&mut *writer)
+        .await;
+    let sqlx_err = match write_result {
+        Ok(_) => return Err("write under exclusive lock unexpectedly succeeded".into()),
+        Err(error) => error,
+    };
+    sqlx::query("ROLLBACK").execute(&mut *holder).await.ok();
+    drop(holder);
+    drop(writer);
+    let classified = DatabaseError::classify_provider_error("sqlite", "execute", sqlx_err);
+    assert!(
+        matches!(classified, DatabaseError::LockWaitTimeout { .. }),
+        "unexpected classification: {classified:?}"
+    );
+    assert!(classified.is_retryable());
+    assert!(std::error::Error::source(&classified).is_some());
+
+    engine.shutdown().await;
+    Ok(())
+}

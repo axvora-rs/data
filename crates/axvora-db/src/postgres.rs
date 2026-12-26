@@ -192,15 +192,9 @@ impl DatabaseEngine for PostgresDatabase {
     }
 
     async fn begin_transaction(&self) -> Result<Box<dyn DatabaseTransaction>, DatabaseError> {
-        let transaction = self
-            .pool
-            .begin()
-            .await
-            .map_err(|source| DatabaseError::Provider {
-                driver: self.provider_id(),
-                operation: "begin transaction",
-                source: Box::new(source),
-            })?;
+        let transaction = self.pool.begin().await.map_err(|source| {
+            DatabaseError::classify_provider_error(self.provider_id(), "begin transaction", source)
+        })?;
         Ok(Box::new(crate::transaction::SqlxTransaction::new(
             transaction,
             self.provider_id(),
@@ -220,15 +214,13 @@ impl DatabaseEngine for PostgresDatabase {
             crate::TransactionIsolation::RepeatableRead => "BEGIN ISOLATION LEVEL REPEATABLE READ",
             crate::TransactionIsolation::Serializable => "BEGIN ISOLATION LEVEL SERIALIZABLE",
         };
-        let transaction =
-            self.pool
-                .begin_with(statement)
-                .await
-                .map_err(|source| DatabaseError::Provider {
-                    driver: self.provider_id(),
-                    operation: "begin transaction with isolation",
-                    source: Box::new(source),
-                })?;
+        let transaction = self.pool.begin_with(statement).await.map_err(|source| {
+            DatabaseError::classify_provider_error(
+                self.provider_id(),
+                "begin transaction with isolation",
+                source,
+            )
+        })?;
         Ok(Box::new(crate::transaction::SqlxTransaction::new(
             transaction,
             self.provider_id(),

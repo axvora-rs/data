@@ -147,10 +147,8 @@ where
             .execute(&mut *self.transaction)
             .await
             .map(|_| ())
-            .map_err(|source| DatabaseError::Provider {
-                driver: self.driver,
-                operation,
-                source: Box::new(source),
+            .map_err(|source| {
+                DatabaseError::classify_provider_error(self.driver, operation, source)
             })
     }
 }
@@ -195,10 +193,7 @@ where
         transaction
             .commit()
             .await
-            .map_err(|source| DatabaseError::CommitOutcomeUnknown {
-                driver,
-                source: Box::new(source),
-            })
+            .map_err(|source| DatabaseError::classify_commit_error(driver, source))
     }
 
     async fn rollback(self: Box<Self>) -> Result<(), DatabaseError> {
@@ -206,13 +201,8 @@ where
             transaction,
             driver,
         } = *self;
-        transaction
-            .rollback()
-            .await
-            .map_err(|source| DatabaseError::Provider {
-                driver,
-                operation: "rollback transaction",
-                source: Box::new(source),
-            })
+        transaction.rollback().await.map_err(|source| {
+            DatabaseError::classify_provider_error(driver, "rollback transaction", source)
+        })
     }
 }
